@@ -144,7 +144,7 @@ To change the CLI version, rebuild with `--build-arg CLAUDE_CODE_VERSION=<versio
 ## Limitations
 
 - **Coding Questions can only use the interpreters in the image:** `node`, `sh`, `bash` and `perl`. Its tests execute programs found on the server's `PATH`, as the server user and without a sandbox. The image has no Python or compilers, so tests that need them fail.
-- **Demo verification is not included.** It needs Chromium, which the image does not contain, so it fails. The rest of the app is unaffected.
+- **Demo verification uses the image's Chromium.** The container has no Electron browser helper, so demos are tested in the Debian `chromium` package (`CHROME_PATH=/usr/bin/chromium`), which adds a few hundred MB to the image.
 - **ChatGPT sign-in needs a browser on the server's machine.** Its callback listens on `127.0.0.1` inside the container. GitHub Copilot and Grok use device codes. See [subscription connections in web/dev](../docs/development.md#subscription-connections-in-webdev).
 - **Visual text is limited to DejaVu's coverage.** Latin, Greek, and Cyrillic render. Scripts such as CJK, Arabic, and Devanagari do not, because the image carries no fonts for them.
 - **There is no system CA store.** Node and the CLI use their built-in roots, so a private CA or TLS-inspecting proxy needs extra configuration.

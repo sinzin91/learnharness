@@ -37,11 +37,14 @@ ENV NODE_ENV=production \
     PORT=3000 \
     LH_DATA_DIR=/data \
     LH_AUTH_FILE=/auth/auth.json \
-    DISABLE_AUTOUPDATER=1
+    DISABLE_AUTOUPDATER=1 \
+    CHROME_PATH=/usr/bin/chromium
 # resvg rasterizes visuals with system fonts and finds them through
 # /etc/fonts/fonts.conf; without both packages, SVG text renders blank.
+# chromium runs demo verification: the container has no Electron browser
+# helper, so src/agent/subagents/headless.ts falls back to CHROME_PATH.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends fontconfig-config fonts-dejavu-core \
+    && apt-get install -y --no-install-recommends fontconfig-config fonts-dejavu-core chromium \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && npm cache clean --force \
