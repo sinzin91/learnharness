@@ -97,4 +97,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        # Merge directly: --auto is rejected without branch protection. Retry, because
+        # merges landing together can briefly refuse each other.
+        run: |
+          for attempt in 1 2 3; do
+            gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL" && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+          done
+          exit 1
