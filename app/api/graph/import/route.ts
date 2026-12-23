@@ -3,8 +3,8 @@
  * (vision §1, 2026-09-13): raw personal-notes files in, one extraction run
  * per file through the SAME pipeline the sessions use. Multipart form data
  * (field "files"); the pipeline mints a deterministic source id per file
- * path, persists the source record (the file's provenance + the run's usage),
- * and runs
+ * path, persists the source record (the file's provenance + the run's usage)
+ * and the file's full text, and runs
  * extractor → auditor → merger over the raw text.
  *
  * Only filename extensions listed in lib/notes-import-limits.ts are taken.
@@ -52,6 +52,7 @@ interface ImportResult {
 	notice?: string;
 }
 
+const TEXT_ONLY_NOTICE = "Saved the text. Already extracted, so extraction did not run again. If the file has changed, or an import of it did not finish, import it once more.";
 const MAX_PDF_PAGES = 1000;
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
@@ -122,8 +123,9 @@ export async function POST(request: Request) {
 					results.push({ filePath, requestIndex, outcome: "failed", ok: false, error: notes.error });
 					continue;
 				}
-				const stats = await extraction.importNotes({ filePath, text: notes.text }, () => sourceDirectory.registerImport(filePath));
-				results.push({ filePath, requestIndex, outcome: "completed", ok: true, stats, ...(notes.notice ? { notice: notes.notice } : {}) });
+				const { textOnly, ...stats } = await extraction.importNotes({ filePath, text: notes.text }, () => sourceDirectory.registerImport(filePath));
+				const notice = [textOnly ? TEXT_ONLY_NOTICE : undefined, notes.notice].filter(Boolean).join(" ");
+				results.push({ filePath, requestIndex, outcome: "completed", ok: true, stats, ...(notice ? { notice } : {}) });
 			} catch (err) {
 				if (err instanceof ModelsNotConfiguredError) {
 					results.push({ filePath, ok: false, requestIndex, outcome: "failed", error: err.envelope.error,

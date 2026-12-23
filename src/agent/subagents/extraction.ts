@@ -878,6 +878,9 @@ export class NotesImportError extends Error {
 	}
 }
 
+/** textOnly: the call only saved the text of an already-extracted source. */
+export type NotesImportStats = EmissionStats & { textOnly?: true };
+
 export interface ExtractionPipeline {
 	/** Prepare, validate readiness, and register ONE chat extraction run
 	 *  before handing off batch execution asynchronously. */
@@ -891,7 +894,7 @@ export interface ExtractionPipeline {
 	 *  same source identity (mappings dedupe by it). onAdmitted runs
 	 *  synchronously under source exclusion, after readiness checks and
 	 *  before source metadata or inference, for caller-owned placement. */
-	importNotes(input: NotesImportInput, onAdmitted?: () => void): Promise<EmissionStats>;
+	importNotes(input: NotesImportInput, onAdmitted?: () => void): Promise<NotesImportStats>;
 }
 
 /** pi's per-step usage, flattened to the persisted CallUsage fields
@@ -1629,14 +1632,32 @@ export function createExtractionPipeline(deps: ExtractionPipelineDeps): Extracti
 		}
 	}
 
-	/** Every explicit import processes the whole file. Identity, source digest,
-	 * auditor and usage history remain source-scoped; this is not exactly-once. */
-	async function importNotes(input: NotesImportInput, onAdmitted?: () => void): Promise<EmissionStats> {
+	/** A known source with no saved text whose latest run finished. Each merged
+	 * chunk leaves a checkpoint stamped with that run's importedAt, and each
+	 * failed chunk job a usage entry without stats. Any doubt: extract again. */
+	function extractedWithoutText(id: string, text: string): boolean {
+		const source = graphStore.readSources().find((s) => s.id === id);
+		if (!source || graphStore.readSourceText(id) !== null) return false;
+		if (source.extractions?.some((r) => r.at >= source.importedAt && !r.stats)) return false;
+		const merged = graphStore.readCheckpoints().filter((c) => c.chatId === id && c.foldedAt === source.importedAt).length;
+		const chunkTokens = deps.getChunkTokens?.() ?? FACTORY_SETTINGS.graph.extractionChunkTokens;
+		return merged > 0 && merged >= chunkNotes(text, chunkTokens).length;
+	}
+
+	/** Every explicit import processes the whole file, except one: a source
+	 * extracted before its text was kept only gets the text saved. Identity,
+	 * source digest, auditor and usage history remain source-scoped; this is
+	 * not exactly-once. */
+	async function importNotes(input: NotesImportInput, onAdmitted?: () => void): Promise<NotesImportStats> {
 		const id = `src_${crypto.createHash("sha256").update(input.filePath).digest("hex").slice(0, 12)}`;
 		// Acquire BEFORE placement and source upsert: overlapping contents must not alter metadata.
 		if (inFlight.has(id)) throw new NotesImportError("busy", { nodes: 0, chains: 0 }, "This file is already being imported. Try again when it finishes.");
 		inFlight.add(id);
 		try {
+			if (extractedWithoutText(id, input.text)) {
+				graphStore.writeSourceText(id, input.text);
+				return { nodes: 0, chains: 0, textOnly: true };
+			}
 			// Catalog preparation is part of the SAME source exclusion, before
 			// readiness or placement. Advertise its queued row so graph/source
 			// deletion and the activity abort route see an import even when its
@@ -1662,6 +1683,7 @@ export function createExtractionPipeline(deps: ExtractionPipelineDeps): Extracti
 			onAdmitted?.();
 			const importedAt = new Date().toISOString();
 			graphStore.upsertSource({ id, filePath: input.filePath, importedAt });
+			graphStore.writeSourceText(id, input.text);
 			return await runNotesExtraction({ id, ...input, importedAt });
 		} catch (err) {
 			if (err instanceof NotesImportError || err instanceof ModelsNotConfiguredError || err instanceof ProviderKeyMissingError) throw err;

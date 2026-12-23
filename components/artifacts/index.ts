@@ -53,4 +53,7 @@ export const artifactRenderers: Record<string, ComponentType<ArtifactPartProps>>
 	// discipline (their results are pre-formatted strings too).
 	list_sessions: ToolCallCard,
 	list_propositions: ToolCallCard,
+	// Imported sources: collapsed, so the text never prints by itself.
+	list_sources: ToolCallCard,
+	read_source: ToolCallCard,
 };

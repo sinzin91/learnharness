@@ -85,6 +85,7 @@ function memoryLedgers(): GraphStore {
 		appendCheckpoint: (value) => { checkpoints.push(value); }, readCheckpoints: () => structuredClone(checkpoints),
 		upsertSource: (value) => { sources.set(value.id, { ...value, extractions: sources.get(value.id)?.extractions ?? [] }); },
 		readSources: () => structuredClone([...sources.values()]),
+		writeSourceText: () => {}, readSourceText: () => null,
 		deleteSources: (ids) => [...ids].reduce((n, id) => n + Number(sources.delete(id)), 0),
 		appendSourceUsage: (id, value) => { const source = sources.get(id); if (source) source.extractions!.push(value); },
 		readPositions: () => structuredClone(positions), writePositions: (value) => { positions = structuredClone(value); },

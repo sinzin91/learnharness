@@ -62,6 +62,7 @@ it("real route plus in-memory ledgers and faux stages reprocess identical import
 	const chains: GraphChain[] = [];
 	const checkpoints: SessionCheckpoint[] = [];
 	const sources = new Map<string, NotesSource>();
+	const texts = new Map<string, string>();
 	const graphStore: GraphStore = {
 		appendNode: (node) => { nodes.push(node); }, readNodes: () => [...nodes],
 		appendChain: (chain) => { chains.push(chain); }, readChains: () => [...chains],
@@ -69,6 +70,7 @@ it("real route plus in-memory ledgers and faux stages reprocess identical import
 		appendCoverage: () => {}, readCoverage: () => [],
 		upsertSource: (source) => { sources.set(source.id, { ...source, extractions: sources.get(source.id)?.extractions ?? [] }); },
 		readSources: () => [...sources.values()],
+		writeSourceText: (id, text) => { texts.set(id, text); }, readSourceText: (id) => texts.get(id) ?? null,
 		deleteSources: (ids) => [...ids].reduce((count, id) => count + Number(sources.delete(id)), 0),
 		appendSourceUsage: (id, usage) => { sources.get(id)!.extractions!.push(usage); },
 		readPositions: () => ({}), writePositions: () => {}, rewriteLedgers: () => {},
