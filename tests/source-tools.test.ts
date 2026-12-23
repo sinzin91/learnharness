@@ -123,6 +123,11 @@ it("a long source is read in parts", async () => {
 	assert.match(await call("read_source", { source: "long.md", offset: 10, limit: 2 }), /^line 10\nline 11\n/);
 });
 
+it("a name typed with composed accents finds a decomposed file name", async () => {
+	await importFile("re\u0301sume\u0301.md", "accented");
+	assert.equal(await call("read_source", { source: "r\u00e9sum\u00e9.md" }), "accented");
+});
+
 it("an unknown name is refused and points to list_sources", async () => {
 	await assert.rejects(call("read_source", { source: "nothing-here.md" }), /No imported source.*list_sources/);
 });

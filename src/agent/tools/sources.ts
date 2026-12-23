@@ -44,9 +44,11 @@ function findSource(ctx: SourceToolContext, query: string) {
 	const sources = imported(ctx);
 	const exact = sources.find((s) => s.id === query) ?? sources.find((s) => s.filePath === query);
 	if (exact) return exact;
-	const wanted = query.toLowerCase();
+	// NFC: a file name copied between systems may hold decomposed accents.
+	const fold = (v: string) => v.normalize("NFC").toLowerCase();
+	const wanted = fold(query);
 	const matches = sources.filter((s) =>
-		[s.name, s.filePath, s.filePath.split(/[\\/]/).pop()!].some((v) => v.toLowerCase() === wanted));
+		[s.name, s.filePath, s.filePath.split(/[\\/]/).pop()!].some((v) => fold(v) === wanted));
 	if (matches.length === 1) return matches[0]!;
 	if (matches.length > 1) {
 		throw new Error(`Several imported sources match "${query}". Call read_source with one id:\n` +

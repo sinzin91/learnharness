@@ -319,6 +319,15 @@ class SessionsTest(unittest.TestCase):
         unknown = marker("graph-context", "only stored context", {"future": "shape"})
         self.assertIn("only stored context", self.render(record([unknown])))
 
+    def test_imported_source_text_is_omitted_unless_operations_are_included(self):
+        for name in ("list_sources", "read_source"):
+            source = record([assistant(call(name, {"source": "notes.md"})),
+                             result(name, "SEALED SOURCE TEXT", content=[{"type": "text", "text": "SEALED SOURCE TEXT"}])])
+            text = self.render(source)
+            self.assertNotIn("SEALED SOURCE TEXT", text)
+            self.assertNotIn("Unsupported/unrendered", text)
+            self.assertIn("SEALED SOURCE TEXT", self.render(source, include_operations=True))
+
     def test_unknown_shapes_markers_and_content_are_explicit(self):
         source = record([
             marker("new-marker", "unknown content", {"futureField": "opaque payload"}),
