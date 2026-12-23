@@ -15,6 +15,7 @@ chats/<session-id>.json    Full session: messages, optional plan, usage metadata
 graph/nodes.jsonl          Proposition assertions; IDs can repeat
 graph/chains.jsonl         Reasoning-chain assertions; logical chains can repeat
 graph/sources.json        Imported-note source metadata, keyed by source ID
+graph/source-text/        Full text of each imported source, one <source-id>.txt
 graph/format.json         Graph-family format stamp: {"version": 1}
 graph/sessions.jsonl       Extraction checkpoints, NOT the session index
 graph/coverage.jsonl       Extraction fingerprints, NOT learner assessment

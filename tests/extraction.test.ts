@@ -89,6 +89,7 @@ function memoryLedgers() {
 	const checkpoints: SessionCheckpoint[] = [];
 	const coverage: CoverageEntry[] = [];
 	const sources = new Map<string, NotesSource>();
+	const texts = new Map<string, string>();
 	const positions = new Map<string, { x: number; y: number }>();
 		return {
 		appendNode: (n: GraphNode) => void nodes.push(n),
@@ -107,6 +108,8 @@ function memoryLedgers() {
 			sources.set(s.id, { ...s, extractions: [...(prev?.extractions ?? [])] });
 		},
 		readSources: () => [...sources.values()].map((s) => ({ ...s, extractions: [...(s.extractions ?? [])] })),
+		writeSourceText: (id, text) => void texts.set(id, text),
+		readSourceText: (id) => texts.get(id) ?? null,
 		deleteSources: (ids: ReadonlySet<string>) => [...ids].reduce((count, id) => count + Number(sources.delete(id)), 0),
 		appendSourceUsage: (id: string, entry: ExtractionRunUsage) => {
 			const source = sources.get(id);

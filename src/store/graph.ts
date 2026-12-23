@@ -34,7 +34,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { LEDGER_FILES, POSITIONS_FILE, SOURCES_FILE } from "../../config.ts";
+import { LEDGER_FILES, POSITIONS_FILE, SOURCES_FILE, SOURCE_TEXT_DIR } from "../../config.ts";
 import { assertGraphFormat, ensureGraphFormat } from "./graph-format.ts";
 import { removeLeftoverTemps, writeFileAtomicSync } from "./atomic-write.ts";
 import type {
@@ -175,9 +175,36 @@ export const graphStore: GraphStore = {
 	readSources(): NotesSource[] {
 		return Object.values(readSourceMap());
 	},
+	writeSourceText(id: string, text: string): void {
+		const file = sourceTextFile(id);
+		if (!file) throw new Error(`Not a source id: ${id}`);
+		assertGraphFormat();
+		fs.mkdirSync(SOURCE_TEXT_DIR, { recursive: true });
+		ensureGraphFormat();
+		writeFileAtomicSync(file, text);
+		removeLeftoverTemps(file);
+	},
+	readSourceText(id: string): string | null {
+		assertGraphFormat();
+		const file = sourceTextFile(id);
+		if (!file) return null;
+		try {
+			return fs.readFileSync(file, "utf-8");
+		} catch (err) {
+			if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+			throw err;
+		}
+	},
 	deleteSources(ids: ReadonlySet<string>): number {
 		if (ids.size === 0) return 0;
-		const all = readSourceMap();
+		const all = readSourceMap(); // refuses a newer data format before anything is removed
+		// Text first: once the record is gone nothing would name the file again.
+		for (const id of ids) {
+			const file = sourceTextFile(id);
+			if (!file) continue;
+			fs.rmSync(file, { force: true });
+			removeLeftoverTemps(file);
+		}
 		let removed = 0;
 		for (const id of ids) if (Object.hasOwn(all, id)) { delete all[id]; removed++; }
 		if (removed === 0) return 0;
@@ -232,6 +259,11 @@ export const graphStore: GraphStore = {
 		}
 	},
 };
+
+/** A source id names its text file, so anything that could leave the folder is refused. */
+function sourceTextFile(id: string): string | null {
+	return /^[A-Za-z0-9_-]+$/.test(id) ? path.join(/* turbopackIgnore: true */ SOURCE_TEXT_DIR, `${id}.txt`) : null;
+}
 
 /** positions.json — { positions, updatedAt }. Read-modify-write, NOT
  *  append-only: the settle is a full-graph computation, so it replaces the

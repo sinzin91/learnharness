@@ -21,7 +21,7 @@ QUESTION_TOOLS = {"quiz", "probe", "ask_user_question", "explain", "recall"}
 LEARNING_TOOLS = QUESTION_TOOLS | {"problem", "conclude", "probe_done", "plan_init", "research", "pdf", "visual", "demo"}
 OPERATION_TOOLS = {
     "read", "ls", "grep", "find", "bash", "write", "edit", "list_sessions",
-    "list_propositions", "get_session", "get_proposition", "search", "web_search", "web_fetch",
+    "list_propositions", "list_sources", "read_source", "get_session", "get_proposition", "search", "web_search", "web_fetch",
 }
 MARKERS = {
     "graph-context", "probe-handoff", "subagent-steer", "subagent-abort", "plan-block",
